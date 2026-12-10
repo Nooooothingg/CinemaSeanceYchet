@@ -109,3 +109,57 @@ def delete(schedule_id: int) -> None:
     cur.execute("DELETE FROM Schedule WHERE Schedule_ID = ?", (schedule_id,))
     conn.commit()
     conn.close()
+
+
+def get_all_sorted_by_date(asc: bool = True) -> list[Schedule]:
+    conn = get_conn()
+    cur = conn.cursor()
+    order = "ASC" if asc else "DESC"
+    cur.execute(f"""
+        SELECT
+            s.Schedule_ID, s.date_time, s.Film_ID, s.Cinema_ID, s.admin_id,
+            f.film_name, c.name, f.Film_time, c.link
+        FROM Schedule s
+        JOIN Film f ON s.Film_ID = f.Film_ID
+        JOIN Cinema c ON s.Cinema_ID = c.Cinema_ID
+        ORDER BY s.date_time {order}
+    """)
+    rows = cur.fetchall()
+    conn.close()
+    return [_map(r) for r in rows]
+
+
+def get_all_sorted_by_cinema(asc: bool = True) -> list[Schedule]:
+    conn = get_conn()
+    cur = conn.cursor()
+    order = "ASC" if asc else "DESC"
+    cur.execute(f"""
+        SELECT
+            s.Schedule_ID, s.date_time, s.Film_ID, s.Cinema_ID, s.admin_id,
+            f.film_name, c.name, f.Film_time, c.link
+        FROM Schedule s
+        JOIN Film f ON s.Film_ID = f.Film_ID
+        JOIN Cinema c ON s.Cinema_ID = c.Cinema_ID
+        ORDER BY c.name {order}
+    """)
+    rows = cur.fetchall()
+    conn.close()
+    return [_map(r) for r in rows]
+
+
+def get_all_sorted_by_film(asc: bool = True) -> list[Schedule]:
+    conn = get_conn()
+    cur = conn.cursor()
+    order = "ASC" if asc else "DESC"
+    cur.execute(f"""
+        SELECT
+            s.Schedule_ID, s.date_time, s.Film_ID, s.Cinema_ID, s.admin_id,
+            f.film_name, c.name, f.Film_time, c.link
+        FROM Schedule s
+        JOIN Film f ON s.Film_ID = f.Film_ID
+        JOIN Cinema c ON s.Cinema_ID = c.Cinema_ID
+        ORDER BY f.film_name {order}
+    """)
+    rows = cur.fetchall()
+    conn.close()
+    return [_map(r) for r in rows]

@@ -17,3 +17,9 @@ def create_film(film_name: str, film_descr: str | None, film_time: int, user_rol
 
 def get_all_films():
     return film_rep.get_all()
+
+
+def get_films_by_first_letter(letter: str):
+    if not letter or len(letter) != 1:
+        raise Exception("Необходимо ввести одну букву для поиска")
+    return film_rep.get_by_first_letter(letter)

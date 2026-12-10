@@ -46,3 +46,17 @@ def delete(film_id: int) -> None:
     cur.execute("DELETE FROM Film WHERE Film_ID = ?", (film_id,))
     conn.commit()
     conn.close()
+
+
+def get_by_first_letter(letter: str) -> list[Film]:
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT Film_ID, Film_name, Film_descr, Film_time
+        FROM Film
+        WHERE Film_name LIKE ?
+        ORDER BY Film_name
+    """, (letter.upper() + '%',))
+    rows = cur.fetchall()
+    conn.close()
+    return [_map(r) for r in rows]

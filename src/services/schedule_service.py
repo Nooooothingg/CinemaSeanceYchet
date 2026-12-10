@@ -37,3 +37,15 @@ def create_schedule(date_time: datetime.datetime, film_id: int, cinema_id: int, 
 
 def get_all_schedules():
     return schedule_rep.get_all()
+
+
+def get_schedules_sorted_by_date(asc: bool = True):
+    return schedule_rep.get_all_sorted_by_date(asc)
+
+
+def get_schedules_sorted_by_cinema(asc: bool = True):
+    return schedule_rep.get_all_sorted_by_cinema(asc)
+
+
+def get_schedules_sorted_by_film(asc: bool = True):
+    return schedule_rep.get_all_sorted_by_film(asc)
