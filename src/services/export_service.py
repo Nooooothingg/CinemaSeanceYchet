@@ -183,10 +183,11 @@ def export_yaml(data: list[dict[str, Any]]) -> None:
 
 
 def export_all() -> None:
-    """
-    Экспортирует данные сеансов со связанными сущностями в 4 формата.
-    """
+
     _ensure_out_dir()
+
+
+    schedule_rep.delete_expired()
 
     nested = _fetch_schedule_data()
     flat = _fetch_schedule_flat()

@@ -1,12 +1,82 @@
-from services import film_service, schedule_service, auth, export_service
+from services import film_service, schedule_service, cinema_service, auth, export_service
 
 
-def _print_schedules(schedules):
+def _print_schedules(schedules, empty_message="Сеансов пока нет."):
     if not schedules:
-        print("Сеансов пока нет.")
+        print(empty_message)
+        return
     for s in schedules:
         link_info = f" | Ссылка: {s.cinema_link}" if s.cinema_link else ""
         print(f"{s.date_time} | Фильм: {s.film_name} | Зал: {s.cinema_name}{link_info}")
+
+
+def _choose_film(films=None, show_list=True):
+
+    if films is None:
+        films = film_service.get_all_films()
+    if not films:
+        print("Фильмов пока нет.")
+        return None
+    if show_list:
+        print("\n--- Выберите фильм ---")
+        for i, f in enumerate(films, start=1):
+            print(f"{i}. {f.film_name} (ID: {f.film_id}) | {f.film_time} мин.")
+    raw = input("Введите номер фильма из списка (0 - отмена): ").strip()
+    try:
+        number = int(raw)
+    except ValueError:
+        print("[ОШИБКА] Нужно ввести номер фильма числом.")
+        return None
+    if number == 0:
+        return None
+    if not 1 <= number <= len(films):
+        print("[ОШИБКА] Нет фильма с таким номером в списке.")
+        return None
+    return films[number - 1]
+
+
+def _choose_cinema():
+
+    cinemas = cinema_service.get_all_cinemas()
+    if not cinemas:
+        print("Кинотеатров пока нет.")
+        return None
+    print("\n--- Выберите кинотеатр ---")
+    for i, c in enumerate(cinemas, start=1):
+        link_info = f" | {c.link}" if c.link else ""
+        print(f"{i}. {c.cinemaname} (ID: {c.cinema_id}){link_info}")
+    raw = input("Введите номер кинотеатра из списка (0 - отмена): ").strip()
+    try:
+        number = int(raw)
+    except ValueError:
+        print("[ОШИБКА] Нужно ввести номер кинотеатра числом.")
+        return None
+    if number == 0:
+        return None
+    if not 1 <= number <= len(cinemas):
+        print("[ОШИБКА] Нет кинотеатра с таким номером в списке.")
+        return None
+    return cinemas[number - 1]
+
+
+def _show_schedules_by_film(film):
+    try:
+        schedules = schedule_service.get_schedules_by_film(film.film_id)
+    except Exception as e:
+        print(f"[ОШИБКА] {e}")
+        return
+    print(f"\n--- Сеансы фильма «{film.film_name}» ---")
+    _print_schedules(schedules, empty_message=f"Сеансов фильма «{film.film_name}» пока нет.")
+
+
+def _show_schedules_by_cinema(cinema):
+    try:
+        schedules = schedule_service.get_schedules_by_cinema(cinema.cinema_id)
+    except Exception as e:
+        print(f"[ОШИБКА] {e}")
+        return
+    print(f"\n--- Сеансы кинотеатра «{cinema.cinemaname}» ---")
+    _print_schedules(schedules, empty_message=f"Сеансов кинотеатра «{cinema.cinemaname}» пока нет.")
 
 
 def _view_schedules_submenu():
@@ -20,6 +90,8 @@ def _view_schedules_submenu():
         print("6. Сортировать по фильму (А-Я)")
         print("7. Сортировать по фильму (Я-А)")
         print("8. Поиск фильмов по первой букве")
+        print("9. Выбрать фильм и показать его сеансы")
+        print("10. Выбрать кинотеатр и показать его сеансы")
         print("0. Назад")
         choice = input("Выберите действие: ")
 
@@ -69,10 +141,23 @@ def _view_schedules_submenu():
                     print(f"Фильмов на букву '{letter.upper()}' не найдено.")
                 else:
                     print(f"\n--- Фильмы на букву '{letter.upper()}' ---")
-                    for f in films:
-                        print(f"ID: {f.film_id} | {f.film_name} | {f.film_time} мин.")
+                    for i, f in enumerate(films, start=1):
+                        print(f"{i}. {f.film_name} (ID: {f.film_id}) | {f.film_time} мин.")
+                    film = _choose_film(films, show_list=False)
+                    if film:
+                        _show_schedules_by_film(film)
             except Exception as e:
                 print(f"[ОШИБКА] {e}")
+
+        elif choice == "9":
+            film = _choose_film()
+            if film:
+                _show_schedules_by_film(film)
+
+        elif choice == "10":
+            cinema = _choose_cinema()
+            if cinema:
+                _show_schedules_by_cinema(cinema)
 
         elif choice == "0":
             break
@@ -112,10 +197,22 @@ def admin_menu(user):
                 print(f"ID: {f.film_id} | {f.film_name} | {f.film_time} мин.")
 
         elif choice == "3":
-            print("\n(Подсказка: сначала посмотрите ID фильмов и кинотеатров)")
+            if user.userrole_id == 2:
+                print("\n(Кинотеатр выбирается автоматически — ваш прикреплённый кинотеатр)")
+            else:
+                print("\n(Подсказка: сначала посмотрите ID фильмов и кинотеатров)")
             try:
                 film_id = int(input("ID фильма: "))
-                cinema_id = int(input("ID кинотеатра: "))
+                if user.userrole_id == 2:
+                    # Администратор кинотеатра добавляет сеансы только в свой кинотеатр.
+                    if not user.cinema_id:
+                        raise Exception("Вы не прикреплены ни к одному кинотеатру. Обратитесь к системному администратору.")
+                    cinema_id = user.cinema_id
+                    own_cinema = cinema_service.get_cinema_by_id(cinema_id)
+                    cinema_label = own_cinema.cinemaname if own_cinema else f"ID {cinema_id}"
+                    print(f"Кинотеатр: {cinema_label}")
+                else:
+                    cinema_id = int(input("ID кинотеатра: "))
                 date_str = input("Дата и время (ГГГГ-ММ-ДД ЧЧ:ММ): ").strip()
 
                 import datetime
@@ -136,11 +233,15 @@ def admin_menu(user):
             username = input("Имя администратора: ")
             login_value = input("Логин: ")
             password_value = input("Пароль: ")
-            try:
-                auth.register_cinema_admin(username, login_value, password_value)
-                print("\nАдминистратор кинотеатра успешно зарегистрирован!")
-            except Exception as e:
-                print(f"\n[ОШИБКА] {e}")
+            cinema = _choose_cinema()
+            if not cinema:
+                print("\nРегистрация отменена: кинотеатр не выбран.")
+            else:
+                try:
+                    auth.register_cinema_admin(username, login_value, password_value, cinema.cinema_id)
+                    print(f"\nАдминистратор кинотеатра «{cinema.cinemaname}» успешно зарегистрирован!")
+                except Exception as e:
+                    print(f"\n[ОШИБКА] {e}")
 
         elif choice == "6" and user.userrole_id == 1:
             try:

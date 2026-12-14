@@ -17,7 +17,7 @@ def create(film_name: str, film_descr: str | None, film_time: int) -> None:
 def get_all() -> list[Film]:
     conn = get_conn()
     cur = conn.cursor()
-    cur.execute("SELECT Film_ID, Film_name, Film_descr, Film_time FROM Film")
+    cur.execute("SELECT Film_ID, Film_name, Film_time, Film_descr FROM Film ORDER BY Film_name")
     rows = cur.fetchall()
     conn.close()
     return [_map(r) for r in rows]
@@ -52,7 +52,7 @@ def get_by_first_letter(letter: str) -> list[Film]:
     conn = get_conn()
     cur = conn.cursor()
     cur.execute("""
-        SELECT Film_ID, Film_name, Film_descr, Film_time
+                SELECT Film_ID, Film_name, Film_time, Film_descr
         FROM Film
         WHERE Film_name LIKE ?
         ORDER BY Film_name

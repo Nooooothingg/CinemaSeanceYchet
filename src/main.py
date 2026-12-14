@@ -1,7 +1,11 @@
 from ui.auth import login, register
 from ui.menus import admin_menu, client_menu
+from services import schedule_service
 
 def main():
+    schedule_service.cleanup_expired_schedules()
+    schedule_service.start_expired_cleanup_thread(interval_seconds=60)
+
     while True:
         print("\n========== КИНОСЕАНСЫ ==========")
         print("1. Войти")

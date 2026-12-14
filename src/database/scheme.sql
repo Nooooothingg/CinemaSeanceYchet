@@ -2,10 +2,10 @@ PRAGMA foreign_keys = ON;
 
 
 DROP TABLE IF EXISTS Schedule;
-DROP TABLE IF EXISTS Cinema;
 DROP TABLE IF EXISTS Users;
-DROP TABLE IF EXISTS UserRole;
+DROP TABLE IF EXISTS Cinema;
 DROP TABLE IF EXISTS Film;
+DROP TABLE IF EXISTS UserRole;
 
 CREATE TABLE UserRole (
     UserRole_ID  INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -18,24 +18,6 @@ VALUES
     ('sysadmin'),
     ('cinema_admin'),
     ('buyer');
-
-CREATE TABLE Users (
-    User_ID       INTEGER PRIMARY KEY AUTOINCREMENT,
-    UserRole_ID   INTEGER NOT NULL,
-    username     TEXT NOT NULL,
-    login         TEXT NOT NULL UNIQUE,
-    passwordHash  TEXT NOT NULL,
-    FOREIGN KEY (UserRole_ID) REFERENCES UserRole(UserRole_ID)
-        ON UPDATE CASCADE
-        ON DELETE RESTRICT
-);
-
-
-INSERT INTO Users (UserRole_ID, username, login, passwordHash)
-VALUES
-    (1, 'Administrator', 'admin',       'f730b607f702ba1ebc5eee461f9af7f6$70e123f058ac1dc2baba82b839a38b727a43febe3261081a05927a2d6e680b9b'),
-    (2, 'Dana',          'cin_admin',   'hash2'),
-    (3, 'Alexander',     'Pistoletov',  'hash3');
 
 CREATE TABLE Cinema (
     Cinema_ID    INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -52,6 +34,32 @@ VALUES
     ('Синема Парк "Фантастика"', 'Современный кинотеатр в ТРЦ "Фантастика"', 'https://cinemapark.ru/nizhny-novgorod/fantastika'),
     ('Киноклуб "Родина"', 'Уютный кинотеатр в Советском районе', 'https://rodina-cinema.ru'),
     ('IMAX "Премьера"', 'Кинотеатр с IMAX экраном в ТРЦ "Премьера"', 'https://imax-premiera.ru');
+
+-- Cinema_ID: кинотеатр, к которому прикреплён администратор кинотеатра (роль 2).
+-- У одного кинотеатра может быть несколько администраторов (нет UNIQUE на Cinema_ID),
+-- а у системного администратора (роль 1) и покупателя (роль 3) Cinema_ID не заполняется.
+CREATE TABLE Users (
+    User_ID       INTEGER PRIMARY KEY AUTOINCREMENT,
+    UserRole_ID   INTEGER NOT NULL,
+    username     TEXT NOT NULL,
+    login         TEXT NOT NULL UNIQUE,
+    passwordHash  TEXT NOT NULL,
+    Cinema_ID     INTEGER,
+    FOREIGN KEY (UserRole_ID) REFERENCES UserRole(UserRole_ID)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+    FOREIGN KEY (Cinema_ID) REFERENCES Cinema(Cinema_ID)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL,
+    CHECK (UserRole_ID != 2 OR Cinema_ID IS NOT NULL)
+);
+
+
+INSERT INTO Users (UserRole_ID, username, login, passwordHash, Cinema_ID)
+VALUES
+    (1, 'Administrator', 'admin',       'f730b607f702ba1ebc5eee461f9af7f6$70e123f058ac1dc2baba82b839a38b727a43febe3261081a05927a2d6e680b9b', NULL),
+    (2, 'Dana',          'cin_admin',   'hash2', 1),
+    (3, 'Alexander',     'Pistoletov',  'hash3', NULL);
 
 CREATE TABLE Film (
     Film_ID INTEGER PRIMARY KEY AUTOINCREMENT,

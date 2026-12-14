@@ -1,4 +1,4 @@
-from repositories import users_rep
+from repositories import users_rep, cinema_rep
 from src.repositories import user_role_rep
 from src.utils.password import hash_password, verify_password
 
@@ -53,15 +53,23 @@ def register_with_secret(username: str, login: str, password: str, secret_word: 
     return role_id
 
 
-def register_cinema_admin(username: str, login: str, password: str):
+def register_cinema_admin(username: str, login: str, password: str, cinema_id: int):
     """
     Регистрация администратора кинотеатра (role_id=2). Доступно только системному администратору.
+    Администратор обязательно прикрепляется к конкретному кинотеатру (cinema_id);
+    у одного кинотеатра может быть несколько администраторов.
     """
     if not username.strip() or not login.strip() or not password.strip():
         raise Exception("Все поля обязательны для заполнения")
+
+    if cinema_id is None:
+        raise Exception("Необходимо указать кинотеатр, к которому прикрепляется администратор")
+
+    if not cinema_rep.get_by_id(cinema_id):
+        raise Exception("Кинотеатр с таким ID не найден")
 
     if users_rep.get_by_login(login):
         raise Exception("Пользователь с таким логином уже существует")
 
     password_hash = hash_password(password)
-    users_rep.create(ADMIN_ROLE_ID, username, login, password_hash)
+    users_rep.create(ADMIN_ROLE_ID, username, login, password_hash, cinema_id)

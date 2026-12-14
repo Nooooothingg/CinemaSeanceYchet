@@ -7,3 +7,4 @@ class User:
     username: str
     login: str
     passwordhash: str
+    cinema_id: int | None = None

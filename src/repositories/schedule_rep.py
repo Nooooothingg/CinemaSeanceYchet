@@ -67,8 +67,26 @@ def get_by_cinema(cinema_id: int) -> list[Schedule]:
         JOIN Film f ON s.Film_ID = f.Film_ID
         JOIN Cinema c ON s.Cinema_ID = c.Cinema_ID
         WHERE s.Cinema_ID = ?
-        ORDER BY s.date_time DESC
+        ORDER BY s.date_time ASC
     """, (cinema_id,))
+    rows = cur.fetchall()
+    conn.close()
+    return [_map(r) for r in rows]
+
+
+def get_by_film(film_id: int) -> list[Schedule]:
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT 
+            s.Schedule_ID, s.date_time, s.Film_ID, s.Cinema_ID, s.admin_id,
+            f.film_name, c.name, f.Film_time, c.link
+        FROM Schedule s
+        JOIN Film f ON s.Film_ID = f.Film_ID
+        JOIN Cinema c ON s.Cinema_ID = c.Cinema_ID
+        WHERE s.Film_ID = ?
+        ORDER BY s.date_time ASC
+    """, (film_id,))
     rows = cur.fetchall()
     conn.close()
     return [_map(r) for r in rows]
@@ -109,6 +127,31 @@ def delete(schedule_id: int) -> None:
     cur.execute("DELETE FROM Schedule WHERE Schedule_ID = ?", (schedule_id,))
     conn.commit()
     conn.close()
+
+
+def delete_expired(now: datetime.datetime | None = None) -> int:
+    """Удаляет сеансы, которые уже закончились (начало + длительность фильма < now).
+
+    Возвращает количество удалённых сеансов.
+    """
+    if now is None:
+        now = datetime.datetime.now()
+    now_str = now.strftime('%Y-%m-%d %H:%M:%S')
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute("""
+        DELETE FROM Schedule
+        WHERE Schedule_ID IN (
+            SELECT s.Schedule_ID
+            FROM Schedule s
+            JOIN Film f ON s.Film_ID = f.Film_ID
+            WHERE datetime(s.date_time, '+' || COALESCE(f.Film_time, 0) || ' minutes') < ?
+        )
+    """, (now_str,))
+    deleted = cur.rowcount
+    conn.commit()
+    conn.close()
+    return deleted
 
 
 def get_all_sorted_by_date(asc: bool = True) -> list[Schedule]:
